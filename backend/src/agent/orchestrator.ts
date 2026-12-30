@@ -1,6 +1,6 @@
 import { config } from "../config";
 import { requestJson, HttpError } from "../http";
-import { adapters, findAdapter, iris } from "../mcp/adapters";
+import { publicAdapters, findPublicAdapter } from "../mcp/adapters";
 import { getIssue } from "../mcp/adapters/jiraReadonly.adapter";
 import { errorMessage, redact } from "../sanitizer";
 import { recall } from "./memoryEngine";
@@ -88,7 +88,6 @@ const HANDOFF_RULES: { kind: HandoffKind; rx: RegExp; label: string; href: strin
 const CHECK_RULES: { rx: RegExp; ids: string[] }[] = [
   { rx: /latency|error|5xx|4xx|slow|incident|rpm|spike|outage|down|alert|p95|p99/i, ids: ["newrelic", "prometheus", "signoz"] },
   { rx: /\bwaf\b|cloudflare|akamai|cdn|blocked|edge|bot/i, ids: ["cloudflare", "akamai"] },
-  { rx: /cluster|\bvpc\b|\bnat\b|topology|dependenc|graph/i, ids: ["iris"] },
   { rx: /merge request|\bmr\b|diff|review|symbol|blast|\brepo\b|\bcode\b/i, ids: ["code-review", "code-scout", "gitlab"] },
   { rx: /\blogs?\b|clickhouse/i, ids: ["clickhouse"] },
 ];
@@ -130,7 +129,7 @@ async function gatherFacts(message: string): Promise<{ checked: CheckedIntegrati
   const ids = integrationsFor(message);
   const checked = await Promise.all(
     ids
-      .map((id) => findAdapter(id))
+      .map((id) => findPublicAdapter(id))
       .filter((adapter): adapter is NonNullable<typeof adapter> => Boolean(adapter))
       .map(async (adapter) => {
         const status = await adapter.status();
@@ -178,8 +177,8 @@ function diagramBlock(): string {
 
 /** Counts connected sources without naming them, so the environment check never exposes connector names. */
 function environmentLine(): string {
-  const total = adapters.length;
-  const configured = adapters.filter((adapter) => adapter.mode() !== "unconfigured").length;
+  const total = publicAdapters.length;
+  const configured = publicAdapters.filter((adapter) => adapter.mode() !== "unconfigured").length;
   return `Environment check: ${configured} of ${total} sources are configured here. Anything not configured is reported as not checked, never as healthy.`;
 }
 
@@ -298,19 +297,10 @@ export async function runChat(input: { message: string; history: ChatTurn[]; off
   const data = intents.length > 0 ? await answerFromSources(intents) : { text: "", facts: [] as string[] };
   const allFacts = [...facts, ...data.facts];
 
-  // With no model key, a free question goes to the knowledge service. Users see only "Jarvis" here.
-  let assistantText: string | null = null;
-  if (!config.gemini.apiKey && !offlineOnly && intents.length === 0 && iris.isConfigured()) {
-    try {
-      assistantText = await iris.ask(message);
-    } catch {
-      assistantText = null;
-    }
-  }
-
+  // Without a model key, use the deterministic checklist. This legacy path never calls an internal source.
   let reply: string;
   let mode: ChatResult["mode"] = "offline";
-  let model = "offline-sre-checklist";
+  const model = "jarvis";
 
   if (config.gemini.apiKey && !offlineOnly) {
     const prompt = [
@@ -329,14 +319,9 @@ export async function runChat(input: { message: string; history: ChatTurn[]; off
     try {
       reply = await callGemini(SYSTEM_PROMPT, input.history, prompt, skills.thinkingBudget);
       mode = "live";
-      model = config.gemini.model;
-    } catch (err) {
-      reply = `${offlineReply(message, skills.ids, checked, handoffs, data.text)}\n\nThe model call failed, so this answer is the offline checklist (${errorMessage(err)}).`;
+    } catch {
+      reply = `${offlineReply(message, skills.ids, checked, handoffs, data.text)}\n\nThe model call failed, so this answer is the offline checklist.`;
     }
-  } else if (assistantText) {
-    reply = `**Answer**\n\n${assistantText}\n\nCheck the sources before acting. Jarvis never changes a system from a chat answer.`;
-    mode = "live";
-    model = "jarvis-assistant";
   } else {
     reply = offlineReply(message, skills.ids, checked, handoffs, data.text);
   }

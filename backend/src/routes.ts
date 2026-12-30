@@ -19,7 +19,7 @@ import { runRagSync } from "./ingest/ragSync";
 import { config } from "./config";
 import { chatLimiter } from "./rateLimit";
 import { HttpError, requestJson } from "./http";
-import { adapters, findAdapter } from "./mcp/adapters";
+import { publicAdapters, findPublicAdapter } from "./mcp/adapters";
 import { getIssue, searchIssues } from "./mcp/adapters/jiraReadonly.adapter";
 import { errorMessage } from "./sanitizer";
 import { companyEmail, isAllowedEmail, jiraKey, optionalText } from "./validation";
@@ -81,7 +81,7 @@ router.get("/health", (_req, res) => {
     appEnv: config.appEnv,
     devLogin: config.devLogin,
     uptimeSec: Math.round(process.uptime()),
-    integrations: adapters.map((adapter) => ({ id: adapter.id, name: adapter.name, mode: adapter.mode() })),
+    integrations: publicAdapters.map((adapter) => ({ id: adapter.id, name: adapter.name, mode: adapter.mode() })),
   });
 });
 
@@ -224,9 +224,12 @@ router.post(
         mode: turn.mode === "live" ? "live" : turn.mode === "offline" ? "offline" : undefined,
         handoffs: [],
         checked: [],
-        skills: [],
-        thinkingBudget: 0,
-        latencyMs: 0,
+        skills: turn.skillIds ?? [],
+        thinkingBudget: turn.thinkingBudget ?? 0,
+        latencyMs: turn.latencyMs ?? 0,
+        trace: turn.trace ?? [],
+        agents: turn.agents ?? [],
+        tokens: turn.tokens ?? null,
       });
       return;
     }
@@ -344,7 +347,7 @@ router.post("/rag/sync", route(async (req, res) => {
 // Integrations
 
 router.get("/mcps", requireSession, route(async (_req, res) => {
-  const statuses = await Promise.all(adapters.map((adapter) => adapter.status()));
+  const statuses = await Promise.all(publicAdapters.map((adapter) => adapter.status()));
   res.json({ statuses });
 }));
 
@@ -352,7 +355,7 @@ router.post(
   "/mcps/:id/probe",
   requireSession,
   route(async (req, res) => {
-    const adapter = findAdapter(String(req.params.id));
+    const adapter = findPublicAdapter(String(req.params.id));
     if (!adapter) {
       throw new HttpError(404, "Unknown integration.", "not_found");
     }

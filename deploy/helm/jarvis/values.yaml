@@ -14,6 +14,8 @@ app:
   publicBaseUrl: https://jarvis.preprod.lenskart.com
   allowedEmailDomains: lenskart.com,lenskart.in
   geminiModel: gemini-2.5-flash
+  # Empty until the deep model is provisioned; the backend falls back to geminiModel.
+  geminiDeepModel: ""
   jiraBaseUrl: https://valyoo.atlassian.net
   jiraTechInfraProject: SERVER
   checkpointApiUrl: ""

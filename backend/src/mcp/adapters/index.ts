@@ -23,7 +23,7 @@ export const jira = new JiraReadonlyAdapter();
 export const codeScout = new CodeScoutAdapter();
 export const codeReview = new CodeReviewAdapter();
 
-/** The 11 read-only integrations, in the order the MCP page shows them. */
+/** Internal adapter registry. Public UI listings must use publicAdapters below. */
 export const adapters: BaseAdapter[] = [
   iris,
   newRelic,
@@ -38,6 +38,24 @@ export const adapters: BaseAdapter[] = [
   codeReview,
 ];
 
+/** Only these adapters are safe to enumerate in health, integration, and probe API responses. */
+export const publicAdapters: BaseAdapter[] = [
+  newRelic,
+  prometheus,
+  signoz,
+  clickhouse,
+  gitlab,
+  cloudflare,
+  akamai,
+  jira,
+  codeScout,
+  codeReview,
+];
+
 export function findAdapter(id: string): BaseAdapter | undefined {
   return adapters.find((adapter) => adapter.id === id);
+}
+
+export function findPublicAdapter(id: string): BaseAdapter | undefined {
+  return publicAdapters.find((adapter) => adapter.id === id);
 }

@@ -12,6 +12,7 @@ import { HandoffCard } from "@/components/HandoffCard";
 import { SessionDrawer } from "@/components/SessionDrawer";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Notice } from "@/components/ui";
+import { AuraReasoning } from "@/components/AuraReasoning";
 
 const MAX_CHARS = 4000;
 
@@ -137,7 +138,18 @@ export function ChatWorkspace() {
         body: { message: text, history },
         signal: controller.signal,
       });
-      appendAssistant(newMessage("assistant", data.reply, { handoffs: data.handoffs, mode: data.mode }));
+      appendAssistant(
+        newMessage("assistant", data.reply, {
+          handoffs: data.handoffs,
+          mode: data.mode,
+          trace: data.trace,
+          agents: data.agents,
+          tokens: data.tokens,
+          skills: data.skills,
+          thinkingBudget: data.thinkingBudget,
+          latencyMs: data.latencyMs,
+        })
+      );
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         appendAssistant(newMessage("assistant", "Stopped before the answer arrived. Ask again when you are ready.", { failed: true }));
@@ -217,6 +229,15 @@ export function ChatWorkspace() {
                   <div className={message.failed ? "text-muted-foreground" : undefined}>
                     <MarkdownRenderer source={message.content} />
                   </div>
+                  {message.trace?.length || message.agents?.length ? (
+                    <AuraReasoning
+                      trace={message.trace ?? []}
+                      agents={message.agents ?? []}
+                      tokens={message.tokens}
+                      latencyMs={message.latencyMs}
+                      skillCount={message.skills?.length ?? 0}
+                    />
+                  ) : null}
                   {message.handoffs && message.handoffs.length > 0 ? (
                     <div className="grid gap-3 sm:grid-cols-2">
                       {message.handoffs.map((handoff) => (
@@ -232,8 +253,9 @@ export function ChatWorkspace() {
           {sending ? (
             <div className="flex items-center gap-3" role="status">
               <ThreeLensMark size={26} active label="Jarvis is thinking" />
-              <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                Thinking
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                <span>Aura is thinking</span>
+                <span className="hidden text-xs sm:inline">Gathering evidence · distilling signals</span>
                 <span aria-hidden="true" className="inline-flex gap-1">
                   <span className="h-1.5 w-1.5 animate-dot-pulse rounded-full bg-accent" />
                   <span className="h-1.5 w-1.5 animate-dot-pulse rounded-full bg-accent [animation-delay:150ms]" />
