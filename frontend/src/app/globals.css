@@ -1,0 +1,119 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens. RGB channels so Tailwind can apply alpha.
+   :root is Day (light): the same Beam design on a pale sky, with ink text and a deep teal accent. */
+:root {
+  --background: 245 247 251;
+  --card: 255 255 255;
+  --primary: 11 18 32;
+  --primary-foreground: 255 255 255;
+  --accent: 11 138 122;
+  --accent-foreground: 255 255 255;
+  --secondary: 37 99 235;
+  --secondary-foreground: 255 255 255;
+  --foreground: 11 18 32;
+  --muted: 235 239 246;
+  --muted-foreground: 92 106 133;
+  --border: 216 223 234;
+  --destructive: 220 38 38;
+  --destructive-foreground: 255 255 255;
+  --glow: 11 138 122;
+  --halo: 245 247 251;
+  color-scheme: light;
+}
+
+/* Beam: the dark theme the sign-in page is built on. Default when no theme has been saved. */
+.dark {
+  --background: 2 3 10;
+  --card: 11 15 28;
+  --primary: 244 246 255;
+  --primary-foreground: 5 7 15;
+  --accent: 63 224 197;
+  --accent-foreground: 2 3 10;
+  --secondary: 128 166 255;
+  --secondary-foreground: 2 3 10;
+  --foreground: 244 246 255;
+  --muted: 18 23 40;
+  --muted-foreground: 139 147 176;
+  --border: 28 34 56;
+  --destructive: 248 113 113;
+  --destructive-foreground: 2 3 10;
+  --glow: 63 224 197;
+  --halo: 2 3 10;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 15.5px;
+    line-height: 1.62;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display font-semibold;
+    letter-spacing: -0.02em;
+  }
+  :focus-visible {
+    outline: none;
+  }
+  button,
+  [role="button"],
+  a,
+  select,
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  ::selection {
+    background: rgb(var(--accent) / 0.22);
+  }
+}
+
+@layer components {
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+  .hit {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .field {
+    @apply w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-[16px] leading-6 text-foreground placeholder:text-muted-foreground transition-[border-color,box-shadow] duration-200 focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/30;
+  }
+  .eyebrow {
+    @apply font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--border)) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.motion-paused *,
+.motion-paused *::before,
+.motion-paused *::after {
+  animation-play-state: paused !important;
+}

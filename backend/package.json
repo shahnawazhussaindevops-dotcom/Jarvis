@@ -1,0 +1,33 @@
+{
+  "name": "jarvis-backend",
+  "version": "4.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "worker": "tsx src/worker.ts",
+    "typecheck": "tsc --noEmit",
+    "test:rag": "tsx test/rag-engine.smoke.ts",
+    "test:brain": "tsx test/brain.smoke.ts",
+    "test:telemetry": "tsx test/telemetry.smoke.ts",
+    "test:pass2": "tsx test/pass2.smoke.ts",
+    "test": "npm run test:rag && npm run test:brain && npm run test:telemetry && npm run test:pass2",
+    "build": "tsc && node scripts/copy-skills.mjs",
+    "start": "node dist/index.js",
+    "start:worker": "node dist/worker.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1199.0",
+    "express": "^4.21.2",
+    "serverless-http": "^3.2.0",
+    "yaml": "^2.6.1"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.17.10",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

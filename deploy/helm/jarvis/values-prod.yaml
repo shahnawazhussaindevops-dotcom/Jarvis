@@ -1,0 +1,22 @@
+# Production. Dev login is forbidden here: the validate template fails the render if it is "true".
+
+global:
+  namespace: devx-prod
+
+app:
+  appEnv: production
+  devLogin: "false"
+  publicBaseUrl: https://jarvis.lenskart.com
+
+autoscaling:
+  minReplicas: 3
+  maxReplicas: 10
+
+backend:
+  replicas: 3
+
+frontend:
+  replicas: 3
+
+ingress:
+  host: jarvis.lenskart.com

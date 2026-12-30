@@ -1,0 +1,82 @@
+# Defaults shared by every environment. values-stg.yaml and values-prod.yaml override them.
+
+global:
+  namespace: devx-stg
+  region: ap-south-1
+  cluster: lk-tech-infra-02-eks
+  imageRegistry: 964059510816.dkr.ecr.ap-south-1.amazonaws.com
+  imageTag: latest
+
+app:
+  appEnv: staging
+  # Dev login is allowed only in staging. Templates refuse "true" in any namespace containing "prod".
+  devLogin: "false"
+  publicBaseUrl: https://jarvis.preprod.lenskart.com
+  allowedEmailDomains: lenskart.com,lenskart.in
+  geminiModel: gemini-2.5-flash
+  jiraBaseUrl: https://valyoo.atlassian.net
+  jiraTechInfraProject: SERVER
+  checkpointApiUrl: ""
+  checkpointWebUrl: ""
+  checkpointActingUser: jarvis@lenskart.com
+  gitlabBase: https://gitlab.lenskart.com
+  gitlabProject: tech_infra/jarvis
+
+frontend:
+  image: jarvis-frontend
+  replicas: 2
+  port: 3000
+  resources:
+    requests: { cpu: 100m, memory: 192Mi }
+    limits: { memory: 384Mi }
+
+backend:
+  image: jarvis-backend
+  replicas: 2
+  port: 4000
+  irsaRoleArn: ""
+  resources:
+    requests: { cpu: 250m, memory: 384Mi }
+    limits: { memory: 768Mi }
+
+worker:
+  enabled: true
+  image: jarvis-backend
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 256Mi }
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilization: 70
+
+pdb:
+  enabled: true
+  minAvailable: 1
+
+ingress:
+  enabled: true
+  host: jarvis.preprod.lenskart.com
+  # Confirm the ALB scheme with the platform team. Internal keeps the console off the public internet.
+  scheme: internal
+  certificateArn: ""
+
+scheduling:
+  nodeSelector:
+    workload: devx
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: devx
+      effect: NoSchedule
+
+# Secret values come from AWS Secrets Manager through the platform's secret sync (or `secrets.create`, below).
+# They are never written into this chart. Keys expected: SESSION_SECRET, GOOGLE_CLIENT_SECRET, GEMINI_API_KEY,
+# GITLAB_AUTOMATION_TOKEN, GITLAB_ACCESS_TRIGGER_TOKEN, SIGNOZ_ACCESS_TRIGGER_TOKEN, AWS_ACCESS_TRIGGER_TOKEN,
+# JIRA_API_TOKEN, CHECKPOINT_BOT_TOKEN, SLACK_BOT_TOKEN, NEW_RELIC_API_KEY, CLICKHOUSE_PASSWORD, CLOUDFLARE_API_TOKEN.
+secrets:
+  existingSecret: jarvis-secrets
+  create: false
+  data: {}

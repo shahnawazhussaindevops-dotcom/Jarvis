@@ -1,0 +1,6 @@
+apiVersion: v2
+name: jarvis
+description: Jarvis (frontend, backend and CCB worker) for Amazon EKS lk-tech-infra-02-eks.
+type: application
+version: 4.0.0
+appVersion: "4.0.0"

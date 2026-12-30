@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    {{- include "jarvis.labels" . | nindent 4 }}
+data:
+  APP_ENV: {{ .Values.app.appEnv | quote }}
+  BACKEND_PORT: {{ .Values.backend.port | quote }}
+  PUBLIC_BASE_URL: {{ .Values.app.publicBaseUrl | quote }}
+  DEV_LOGIN: {{ .Values.app.devLogin | quote }}
+  COOKIE_SECURE: "true"
+  ALLOWED_EMAIL_DOMAINS: {{ .Values.app.allowedEmailDomains | quote }}
+  GEMINI_MODEL: {{ .Values.app.geminiModel | quote }}
+  JIRA_BASE_URL: {{ .Values.app.jiraBaseUrl | quote }}
+  JIRA_TECH_INFRA_PROJECT: {{ .Values.app.jiraTechInfraProject | quote }}
+  CHECKPOINT_API_URL: {{ .Values.app.checkpointApiUrl | quote }}
+  CHECKPOINT_WEB_URL: {{ .Values.app.checkpointWebUrl | quote }}
+  CHECKPOINT_ACTING_USER: {{ .Values.app.checkpointActingUser | quote }}
+  GITLAB_BASE: {{ .Values.app.gitlabBase | quote }}
+  GITLAB_PROJECT: {{ .Values.app.gitlabProject | quote }}
+  BACKEND_URL: {{ printf "http://%s:%v" (include "jarvis.backendHost" .) .Values.backend.port | quote }}

@@ -1,0 +1,5 @@
+NOTICE (internal). Files in this folder are vendored from an MIT-licensed upstream skill pack.
+Only Markdown guidance was copied. No scripts, hooks, binaries, or configuration were copied.
+All external links were removed, and a cleanup line that deletes temporary folders was removed.
+The full MIT license is in LICENSE.txt. Keep this notice with any copy of these files.
+Vendored on 2026-12-30 from the upstream main branch.

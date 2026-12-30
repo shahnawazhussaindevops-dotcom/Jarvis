@@ -1,0 +1,26 @@
+node_modules/
+.next/
+out/
+dist-*/
+.env
+.env.*
+!.env.example
+env.json
+*.zip
+__pycache__/
+
+# Services
+backend/dist/
+frontend/.next/
+frontend/out/
+*.tsbuildinfo
+.helm-cache/
+
+lambda-dist/
+lambda-dist.zip
+frontend/out/
+frontend/.next-export/
+lambda-build/
+
+# Local knowledge copy (the S3 bucket is the source of record in deployed environments)
+backend/data/

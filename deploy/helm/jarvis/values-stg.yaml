@@ -1,0 +1,12 @@
+# Staging (preprod). Dev login is on for testing.
+
+global:
+  namespace: devx-stg
+
+app:
+  appEnv: staging
+  devLogin: "true"
+  publicBaseUrl: https://jarvis.preprod.lenskart.com
+
+ingress:
+  host: jarvis.preprod.lenskart.com

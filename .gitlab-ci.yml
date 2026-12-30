@@ -1,0 +1,76 @@
+# Jarvis pipeline. Verify and build on every push. Deploy to preprod only.
+# There is no production job here: production changes go through a Checkpoint CCB, then the platform team
+# runs scripts/eks.sh prod. Manual pipeline triggers for prod and prod-in are rejected by the guard below.
+
+stages:
+  - verify
+  - build
+  - deploy
+
+default:
+  image: node:20-alpine
+  interruptible: true
+
+variables:
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+
+cache:
+  key:
+    files:
+      - backend/package.json
+      - frontend/package.json
+  paths:
+    - .npm/
+
+verify:
+  stage: verify
+  script:
+    - npm run install:all
+    - npm run typecheck
+    - npm run build
+
+guard-environment:
+  stage: verify
+  image: alpine:3.20
+  rules:
+    - if: '$DEPLOY_ENV'
+  script:
+    - |
+      case "$DEPLOY_ENV" in
+        preprod|staging) echo "Environment $DEPLOY_ENV allowed." ;;
+        prod|prod-in|production)
+          echo "Production is locked in pipelines. Raise a Checkpoint CCB at /ccb."
+          exit 1 ;;
+        *) echo "Unknown environment: $DEPLOY_ENV"; exit 1 ;;
+      esac
+    - |
+      echo "$JIRA_TICKET" | grep -Eq '^(SERVER|DEVOPS|SREN|INFRA|SRE|NOC)-[0-9]{1,8}$' \
+        || { echo "A DevOps Jira key (SERVER-*, DEVOPS-*, SREN-*, INFRA-*, SRE-*, NOC-*) is required."; exit 1; }
+
+build-images:
+  stage: build
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - docker build --platform linux/amd64 -t "$ECR_REGISTRY/jarvis-frontend:$CI_COMMIT_SHORT_SHA" ./frontend
+    - docker build --platform linux/amd64 -t "$ECR_REGISTRY/jarvis-backend:$CI_COMMIT_SHORT_SHA" ./backend
+    - echo "$ECR_PASSWORD" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+    - docker push "$ECR_REGISTRY/jarvis-frontend:$CI_COMMIT_SHORT_SHA"
+    - docker push "$ECR_REGISTRY/jarvis-backend:$CI_COMMIT_SHORT_SHA"
+
+deploy-preprod:
+  stage: deploy
+  image: alpine/helm:3.16.2
+  needs:
+    - build-images
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  environment:
+    name: preprod
+  script:
+    - helm upgrade --install jarvis deploy/helm/jarvis --namespace devx-stg -f deploy/helm/jarvis/values-stg.yaml --set global.imageTag="$CI_COMMIT_SHORT_SHA" --atomic --wait --timeout 5m

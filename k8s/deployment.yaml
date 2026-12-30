@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jarvis-lens-ui
+  namespace: devx-stg
+  labels:
+    app: jarvis-lens-ui
+    team: devx
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: jarvis-lens-ui
+  template:
+    metadata:
+      labels:
+        app: jarvis-lens-ui
+        team: devx
+    spec:
+      nodeSelector:
+        workload: devx
+      tolerations:
+        - key: workload
+          operator: Equal
+          value: devx
+          effect: NoSchedule
+      containers:
+        - name: jarvis-lens
+          image: 964059510816.dkr.ecr.ap-south-1.amazonaws.com/jarvis-lens-ui:latest
+          ports:
+            - containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 3
+            periodSeconds: 10

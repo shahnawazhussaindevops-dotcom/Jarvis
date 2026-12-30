@@ -1,0 +1,11 @@
+{{- /*
+Guard: dev login must never render in a production namespace.
+This fails the whole chart render, so the mistake cannot reach the cluster.
+*/ -}}
+{{- $ns := toString .Values.global.namespace -}}
+{{- if and (contains "prod" $ns) (eq (toString .Values.app.devLogin) "true") -}}
+{{- fail (printf "Refusing to render: app.devLogin must be \"false\" in namespace %q. Dev login is never allowed in a prod namespace." $ns) -}}
+{{- end -}}
+{{- if and (contains "prod" $ns) (eq (toString .Values.app.appEnv) "staging") -}}
+{{- fail (printf "Refusing to render: app.appEnv must be \"production\" in namespace %q." $ns) -}}
+{{- end -}}

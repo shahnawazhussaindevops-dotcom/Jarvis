@@ -1,0 +1,37 @@
+questions:
+  - id: start_preprod
+    question: "How do I start preprod/staging services during the scale-down window?"
+    keywords: [start, preprod, staging, scale, bring up, down, night]
+    answer: |
+      Preprod scales down daily from *10:00 PM to 8:00 AM IST*. An hourly cron enforcer (1 AM - 7 AM) scales down anything enabled manually off-hours.
+      To bring it up (self-service):
+      1. Open the EKS Pre-prod Nightly Scale pipeline.
+      2. Run the pipeline manually to scale up.
+      Services stay up for *1 hour*. Re-trigger the pipeline if you need more time.
+    links:
+      - {text: "EKS Pre-prod Nightly Scale Pipeline", url: "https://gitlab.lenskart.com/pipelines/on-demand/eks-preprod-nightly-scale"}
+      - {text: "Pre-prod Nightly Scaling & Execution Guide", url: "https://docs.google.com/document/d/1cyKu_Ukoki8BINZUgCjmdYtfi9GYXZhGp2P1mxSDaa4/edit?usp=sharing"}
+  - id: escalation
+    question: "Pipeline or preprod issue - who do I contact?"
+    keywords: [issue, escalate, help, noc, devops, oncall, on-call, contact]
+    answer: |
+      1. Add *Jarvis* to your channel and run `/on-call` to find the active NOC engineer.
+      2. NOC does initial troubleshooting on pipeline and service status.
+      3. NOC escalates to DevOps on-call if it is unresolved.
+    links:
+      - {text: "Pre-prod Nightly Scaling & Execution Guide", url: "https://docs.google.com/document/d/1cyKu_Ukoki8BINZUgCjmdYtfi9GYXZhGp2P1mxSDaa4/edit?usp=sharing"}
+  - id: optout
+    question: "How do I keep my namespace up during a critical release (opt out)?"
+    keywords: [opt, out, release, critical, enable, false, namespace, metadata]
+    answer: |
+      Set `PREPROD_NIGHTLY_SCALE: ENABLE: false` for your namespace in the `services-metadata` repo and merge the MR *before 10 PM IST*. Re-enable it after the release window if required.
+    links:
+      - {text: "Services Metadata", url: "https://gitlab.lenskart.com/pipelines/services-metadata/-/blob/main//component_common.yaml"}
+  - id: restore_ns
+    question: "I need one service at night - how do I restore it?"
+    keywords: [restore, night, namespace, service, manual, one]
+    answer: |
+      Use the namespace-specific restore pipeline. Pick the `dropdown/batch-*` branch and set `ENVIRONMENT=pre-production`, `SERVICE_NAME` and `REASON`.
+      Note: the next hourly scale-down returns it to 0 if its namespace is still enabled.
+    links:
+      - {text: "Example: aqualens restore pipeline", url: "https://gitlab.lenskart.com/pipelines/on-demand/eks-preprod-nightly-scale/eks-preprod-scale-restore-aqualens"}

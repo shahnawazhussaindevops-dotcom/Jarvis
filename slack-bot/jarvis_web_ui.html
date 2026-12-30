@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>jarvis.lens · Lenskart AI Operations Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F7F4EC;
+  --panel: #FBF9F4;
+  --card: #FFFFFF;
+  --card-alt: #F1EEE4;
+  --ink: #14213D;
+  --ink-soft: #27304A;
+  --muted: #7A8194;
+  --line: #E8E3D6;
+  --accent: #1F9CB0;
+  --accent-hover: #17859A;
+  --accent-soft: #E3F3F6;
+  --accent-ink: #0F6F80;
+  --ok-bg: #E6F4EC;
+  --ok-ink: #2D6A4F;
+  --warn-bg: #FEF3C7;
+  --warn-ink: #92400E;
+  --user-bubble: #EFEBDF;
+  --code-bg: #14213D;
+  --code-ink: #F8FAFC;
+  --shadow: 0 1px 2px rgba(20,33,61,.04), 0 8px 30px rgba(20,33,61,.06);
+  --shadow-lg: 0 12px 40px rgba(20,33,61,.12);
+}
+
+[data-theme="night"] {
+  --bg: #0B101B;
+  --panel: #101726;
+  --card: #161F33;
+  --card-alt: #1E2942;
+  --ink: #F1F5F9;
+  --ink-soft: #CBD5E1;
+  --muted: #8B95A9;
+  --line: #23304A;
+  --accent: #26B5CC;
+  --accent-hover: #38CAE0;
+  --accent-soft: rgba(38,181,204,.14);
+  --accent-ink: #67E8F9;
+  --ok-bg: rgba(47,179,107,.15);
+  --ok-ink: #6EE7B7;
+  --warn-bg: rgba(245,158,11,.16);
+  --warn-ink: #FCD34D;
+  --user-bubble: #1E2A44;
+  --code-bg: #090D16;
+  --code-ink: #E2E8F0;
+  --shadow: 0 1px 3px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.35);
+  --shadow-lg: 0 16px 48px rgba(0,0,0,.55);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: Inter, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  overflow: hidden;
+  transition: background .2s ease, color .2s ease;
+}
+button, input, select, textarea { font: inherit; color: inherit; background: none; border: 0; }
+button { cursor: pointer; }
+
+/* Sidebar */
+aside {
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.brand-row { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand b { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+.brand span { color: var(--accent); }
+.badge-pro { font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); }
+
+.new-btn {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 13px; border-radius: 12px;
+  background: var(--ink); color: var(--bg);
+  font-weight: 500; font-size: 13.5px;
+  box-shadow: var(--shadow); transition: .18s;
+}
+.new-btn:hover { transform: translateY(-1px); opacity: .94; }
+.kbd { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; opacity: .7; padding: 2px 5px; border-radius: 5px; border: 1px solid currentColor; }
+
+.search {
+  display: flex; gap: 8px; align-items: center;
+  padding: 8px 11px; border: 1px solid var(--line);
+  border-radius: 11px; background: var(--card);
+  color: var(--muted); font-size: 13px;
+}
+.search input { width: 100%; outline: 0; font-size: 13px; }
+
+nav { display: flex; flex-direction: column; gap: 3px; }
+nav button {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 11px; border-radius: 10px;
+  font-size: 13.5px; color: var(--ink-soft);
+  text-align: left; transition: .15s;
+}
+nav button:hover { background: var(--card-alt); }
+nav button.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+nav button .nav-l { display: flex; align-items: center; gap: 10px; }
+.count-pill { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--card-alt); color: var(--muted); }
+
+.label { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 4px 10px 4px; font-weight: 600; }
+.recent { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.recent button {
+  display: block; width: 100%; text-align: left;
+  padding: 7px 11px; border-radius: 9px;
+  font-size: 13px; color: var(--ink-soft);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.recent button:hover, .recent button.active { background: var(--card-alt); }
+
+.user-card {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 10px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--card);
+}
+.user-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.avatar {
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), #14213D);
+  color: #fff; display: grid; place-items: center;
+  font-size: 13px; font-weight: 600;
+}
+.user-meta { font-size: 13px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-meta small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; }
+
+/* Main Workspace */
+main { display: flex; flex-direction: column; position: relative; min-width: 0; height: 100vh; }
+header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 13px 26px; border-bottom: 1px solid var(--line);
+  background: var(--bg); z-index: 10; gap: 12px; flex-wrap: wrap;
+}
+.hdr-left, .hdr-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.select-pill {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 11px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--card);
+  font-size: 13px; font-weight: 500;
+}
+.select-pill select { outline: 0; cursor: pointer; font-weight: 500; background: transparent; }
+.select-pill select option { background: var(--card); color: var(--ink); }
+
+.status-pill {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; font-weight: 500;
+  color: var(--ok-ink); background: var(--ok-bg);
+  padding: 6px 12px; border-radius: 999px;
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: #2FB36B; box-shadow: 0 0 0 3px rgba(47,179,107,.22); }
+.ghost-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border: 1px solid var(--line);
+  border-radius: 10px; font-size: 13px; font-weight: 500;
+  background: var(--card); transition: .15s;
+}
+.ghost-btn:hover { background: var(--card-alt); }
+
+/* Views Container */
+.stage {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 20px 24px 28px; overflow-y: auto;
+}
+.chatmode .stage { justify-content: flex-start; }
+.chatmode .hero, .chatmode .suggest-grid { display: none; }
+.chatmode .convo { display: flex; }
+
+.hero { text-align: center; margin-bottom: 26px; max-width: 660px; }
+.hero svg { margin-bottom: 14px; }
+.hero h1 { font-family: Newsreader, serif; font-weight: 400; font-size: 40px; letter-spacing: -.02em; line-height: 1.15; }
+.hero h1 em { font-style: italic; color: var(--accent); }
+.hero p { color: var(--muted); margin-top: 9px; font-size: 14.5px; }
+
+/* Sub-Panels (Commands, Automations, Channels, Knowledge) */
+.panel-view { display: none; width: 100%; max-width: 880px; padding: 12px 0 36px; flex-direction: column; gap: 18px; }
+.panel-view.active { display: flex; }
+.panel-hdr h2 { font-family: Newsreader, serif; font-size: 28px; font-weight: 500; }
+.panel-hdr p { color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 14px; }
+.op-card {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 16px; padding: 16px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  transition: .16s;
+}
+.op-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.op-card .cmd-tag {
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500;
+  color: var(--accent-ink); background: var(--accent-soft);
+  padding: 3px 8px; border-radius: 7px; width: fit-content;
+}
+.op-card h3 { font-size: 15px; font-weight: 600; margin-top: 8px; }
+.op-card p { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-top: 4px; }
+.op-card .run-row { display: flex; gap: 8px; margin-top: 4px; }
+.btn-primary {
+  padding: 7px 13px; border-radius: 9px;
+  background: var(--accent); color: #fff;
+  font-size: 12.5px; font-weight: 500; transition: .15s;
+}
+.btn-primary:hover { background: var(--accent-hover); }
+
+/* Conversation Thread */
+.convo { display: none; width: 100%; max-width: 780px; flex-direction: column; gap: 22px; padding: 8px 0 26px; }
+.msg.user {
+  align-self: flex-end; background: var(--user-bubble);
+  padding: 12px 17px; border-radius: 18px 18px 4px 18px;
+  max-width: 82%; font-size: 14.5px; line-height: 1.55;
+  border: 1px solid var(--line);
+}
+.msg.bot { display: flex; gap: 13px; align-items: flex-start; }
+.bot-ico {
+  width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+  background: var(--card); border: 1px solid var(--line);
+  display: grid; place-items: center; box-shadow: var(--shadow);
+}
+.msg.bot .body { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.68; color: var(--ink-soft); }
+.msg.bot .body pre {
+  background: var(--code-bg); color: var(--code-ink);
+  font-family: 'JetBrains Mono', monospace; font-size: 12.5px;
+  padding: 12px 14px; border-radius: 11px; overflow-x: auto; margin: 10px 0;
+}
+.msg.bot .body code {
+  font-family: 'JetBrains Mono', monospace; font-size: 12.5px;
+  background: var(--card-alt); padding: 2px 5px; border-radius: 5px;
+}
+.msg.bot .body pre code { background: none; padding: 0; }
+.msg.bot .body ul, .msg.bot .body ol { margin: 8px 0 12px 20px; }
+.msg.bot .body img.roster-img { max-width: 100%; border-radius: 14px; border: 1px solid var(--line); margin-top: 10px; box-shadow: var(--shadow); }
+
+/* Reasoning / Tool Trace Accordion */
+.trace-box {
+  border: 1px solid var(--line); background: var(--panel);
+  border-radius: 11px; padding: 8px 12px; margin-bottom: 10px;
+  font-size: 12.5px; color: var(--muted);
+}
+.trace-box summary { cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 8px; list-style: none; }
+.trace-steps { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-family: 'JetBrains Mono', monospace; font-size: 11.5px; display: flex; flex-direction: column; gap: 4px; }
+
+.msg-footer { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.mini-act {
+  font-size: 12px; color: var(--muted); padding: 4px 9px;
+  border-radius: 8px; border: 1px solid var(--line); background: var(--card);
+  display: flex; align-items: center; gap: 5px;
+}
+.mini-act:hover { color: var(--ink); border-color: var(--accent); }
+
+/* Sticky Composer + Slash Command Menu */
+.composer-wrap { width: 100%; max-width: 780px; position: relative; margin: 0 auto; }
+.slash-menu {
+  display: none; position: absolute; bottom: calc(100% + 8px); left: 0; right: 0;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: var(--shadow-lg); max-height: 270px; overflow-y: auto; z-index: 40; padding: 6px;
+}
+.slash-menu.open { display: block; }
+.slash-item {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; padding: 9px 12px; border-radius: 10px; text-align: left; font-size: 13px;
+}
+.slash-item:hover, .slash-item.sel { background: var(--accent-soft); }
+.slash-item code { font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--accent-ink); }
+.slash-item span { color: var(--muted); font-size: 12px; }
+
+.composer {
+  width: 100%; background: var(--card); border: 1px solid var(--line);
+  border-radius: 20px; box-shadow: var(--shadow); padding: 14px 15px 11px; transition: .2s;
+}
+.composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow); }
+.composer textarea {
+  width: 100%; outline: 0; resize: none; font-size: 15px;
+  min-height: 48px; max-height: 160px; line-height: 1.5;
+}
+.tools { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; flex-wrap: wrap; }
+.tools .l, .tools .r { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 9px; font-size: 12.5px;
+  color: var(--ink-soft); background: var(--panel); border: 1px solid var(--line);
+}
+.chip:hover { border-color: var(--accent); }
+.icon-btn { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); }
+.icon-btn:hover { background: var(--card-alt); color: var(--ink); }
+.send-btn {
+  width: 36px; height: 36px; border-radius: 11px;
+  background: var(--accent); color: #fff;
+  display: grid; place-items: center; transition: .18s;
+}
+.send-btn:hover { background: var(--accent-hover); }
+
+.suggest-grid {
+  display: flex; gap: 9px; flex-wrap: wrap; justify-content: center;
+  margin-top: 20px; max-width: 780px;
+}
+.suggest-grid button {
+  padding: 9px 15px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--panel); font-size: 13px; color: var(--ink-soft); transition: .18s;
+}
+.suggest-grid button:hover { background: var(--card); border-color: var(--accent); transform: translateY(-1px); }
+
+/* Action Modal Drawer */
+.modal-backdrop {
+  display: none; position: fixed; inset: 0; background: rgba(11,16,27,.55);
+  backdrop-filter: blur(4px); z-index: 60; place-items: center; padding: 16px;
+}
+.modal-backdrop.open { display: grid; }
+.modal-card {
+  width: 100%; max-width: 500px; background: var(--card);
+  border: 1px solid var(--line); border-radius: 20px;
+  padding: 22px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 14px;
+}
+.modal-card h3 { font-size: 18px; font-weight: 600; }
+.field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 500; }
+.field input, .field select, .field textarea {
+  padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--panel); font-size: 13.5px; outline: 0;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+.bottom-bar { padding: 8px 24px 14px; display: flex; flex-direction: column; align-items: center; background: var(--bg); }
+.foot-note { font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+
+@media (max-width: 860px) {
+  body { grid-template-columns: 1fr; }
+  aside { display: none; }
+}
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand-row">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5a19 19 0 1 0 0 38h-17l3-8A19 19 0 0 1 24 5Z"/><path d="M11 24c3-5 8-8 13-8s10 3 13 8c-3 5-8 8-13 8s-10-3-13-8Z"/><circle cx="24" cy="24" r="4.5" fill="#1F9CB0" stroke="none"/></svg>
+      <b>jarvis<span>.lens</span></b>
+    </div>
+    <span class="badge-pro">GEMINI 4</span>
+  </div>
+
+  <button class="new-btn" id="newChatBtn">
+    <span style="display:flex;align-items:center;gap:8px">
+      <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7.5 2v11M2 7.5h11"/></svg>
+      New Agent Thread
+    </span>
+    <span class="kbd">Ctrl+K</span>
+  </button>
+
+  <div class="search">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="4.5"/><path d="m9.5 9.5 3.5 3.5"/></svg>
+    <input id="historyFilter" placeholder="Search threads or /commands…" />
+  </div>
+
+  <nav id="sideNav">
+    <button class="on" data-view="chat"><span class="nav-l">✦ Agent Chat</span><span class="count-pill">Live</span></button>
+    <button data-view="commands"><span class="nav-l">⌘ Slash Commands</span><span class="count-pill">11</span></button>
+    <button data-view="automations"><span class="nav-l">⚡ Ops Automations</span><span class="count-pill">5</span></button>
+    <button data-view="channels"><span class="nav-l"># Slack Channels</span><span class="count-pill">Sync</span></button>
+    <button data-view="knowledge"><span class="nav-l">▤ IRIS & Vault Docs</span><span class="count-pill">MCP</span></button>
+  </nav>
+
+  <div class="label">Recent Sessions</div>
+  <div class="recent" id="recentList"></div>
+
+  <div class="user-card">
+    <div class="user-l">
+      <div class="avatar" id="userAvatar">SH</div>
+      <div class="user-meta">
+        <span id="userName">Shah Hussain</span>
+        <small id="userDept">Lenskart Tech Infra · NOC/DevOps</small>
+      </div>
+    </div>
+    <button class="icon-btn" id="profileBtn" title="Configure Operator Profile">⚙️</button>
+  </div>
+</aside>
+
+<main id="mainApp">
+  <header>
+    <div class="hdr-left">
+      <div class="select-pill" title="Gemini Model">
+        <span>🧠</span>
+        <select id="modelSelect">
+          <option value="gemini-2.5-flash">Jarvis · Gemini 2.5 Flash (Fast Ops)</option>
+          <option value="gemini-2.5-pro">Jarvis · Gemini 2.5 Pro (Deep RCA)</option>
+          <option value="gemini-4-hydrogen">Jarvis · Gemini 4 Hydrogen</option>
+        </select>
+      </div>
+
+      <div class="select-pill" title="Adaptive Thinking Budget">
+        <span>⚡ Thinking:</span>
+        <select id="thinkingSelect">
+          <option value="auto">Auto-Adaptive</option>
+          <option value="low">Low (Sub-second)</option>
+          <option value="medium">Medium</option>
+          <option value="xhigh">Hyper (xHigh RCA)</option>
+        </select>
+      </div>
+
+      <div class="select-pill" title="Department Context">
+        <span>🏢 Dept:</span>
+        <select id="deptSelect">
+          <option value="all">All Tech Infra</option>
+          <option value="NOC">NOC Operations</option>
+          <option value="DevOps">DevOps & GitLab</option>
+          <option value="DataOps">DataOps & ClickHouse</option>
+          <option value="SRE">SRE & APM</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="hdr-right">
+      <div class="status-pill"><span class="dot"></span>Slack + IRIS MCP Connected</div>
+      <button class="ghost-btn" id="themeToggle" title="Toggle Day / Night Mode">🌙 Night</button>
+      <button class="ghost-btn" id="exportChatBtn" title="Export Markdown">⇩ Export</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stageArea">
+    <!-- 1. CHAT VIEW -->
+    <div class="hero" id="heroBlock">
+      <svg width="52" height="52" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5a19 19 0 1 0 0 38h-17l3-8A19 19 0 0 1 24 5Z"/><path d="M11 24c3-5 8-8 13-8s10 3 13 8c-3 5-8 8-13 8s-10-3-13-8Z"/><circle cx="24" cy="24" r="4.5" fill="#1F9CB0" stroke="none"/></svg>
+      <h1 id="greetingHeadline">Good evening, Shah.<br><em>What should Jarvis look into?</em></h1>
+      <p>Type naturally or press <code>/</code> for live on-call rosters, New Relic APM, GitLab Preprod pipelines, IRIS logs, and Slack channel sync.</p>
+    </div>
+
+    <div class="convo" id="convo"></div>
+
+    <div class="suggest-grid" id="suggestGrid">
+      <button data-prompt="/on-call">📋 Who is on-call right now?</button>
+      <button data-prompt="/oncall-roaster-date today">🗓️ Generate today's roster card</button>
+      <button data-prompt="/apmstatus pos-webservice">📈 Check pos-webservice APM health</button>
+      <button data-prompt="Investigate 5xx or latency spikes across Juno & POS in the last 30m">🔎 Run deep RCA across Juno & POS</button>
+      <button data-action="gitlab_pipeline">🚀 Restart GitLab Preprod Pipeline</button>
+      <button data-prompt="/service-owner juno-carina">👤 Find L1/L2/L3 owners for juno-carina</button>
+    </div>
+
+    <!-- 2. SLASH COMMANDS CATALOG VIEW -->
+    <div class="panel-view" id="view-commands">
+      <div class="panel-hdr">
+        <h2>All Jarvis Slash Commands</h2>
+        <p>Every Slack slash command works identically here on <b>jarvis.lenskart.com</b> and can post directly back to Slack.</p>
+      </div>
+      <div class="grid-cards" id="commandsGrid"></div>
+    </div>
+
+    <!-- 3. AUTOMATIONS VIEW -->
+    <div class="panel-view" id="view-automations">
+      <div class="panel-hdr">
+        <h2>Self-Service DevOps & NOC Automations</h2>
+        <p>Guardrailed workflows connected to Lenskart GitLab, Jira, Rosters, and Slack notifications (Prod restarts hard-locked).</p>
+      </div>
+      <div class="grid-cards" id="automationsGrid"></div>
+    </div>
+
+    <!-- 4. SLACK CHANNELS SYNC VIEW -->
+    <div class="panel-view" id="view-channels">
+      <div class="panel-hdr">
+        <h2>Connected Slack Channels</h2>
+        <p>Select your active target channel when syncing web answers, alerts, or roster cards to Slack.</p>
+      </div>
+      <div class="grid-cards" id="channelsGrid"></div>
+    </div>
+
+    <!-- 5. KNOWLEDGE & MCP VIEW -->
+    <div class="panel-view" id="view-knowledge">
+      <div class="panel-hdr">
+        <h2>Connected Knowledge & Telemetry Sources</h2>
+        <p>Live data planes wired into Jarvis's Gemini tool-calling loop inside <code>lk-jarvis-slack-bot</code>.</p>
+      </div>
+      <div class="grid-cards">
+        <div class="op-card"><div><span class="cmd-tag">GitLab SoT</span><h3>roaster.yaml · user.yaml · services.yaml</h3><p>Live IST shift schedules, Slack &lt;@U...&gt; mentions, phone directory, and L1/L2/L3 microservice ownership.</p></div></div>
+        <div class="op-card"><div><span class="cmd-tag">IRIS MCP</span><h3>ClickHouse Logs & K8s Topology</h3><p>Read-only JSON-RPC bridge to iris.lenskart.cloud/mcp for pos-logs, juno-logs, scm-logs, and cluster topology.</p></div></div>
+        <div class="op-card"><div><span class="cmd-tag">New Relic NerdGraph</span><h3>Live APM, Golden Signals & Pods</h3><p>Real-time RPM, P95/P99 latency, error groups, database queries, and K8sContainerSample pod telemetry.</p></div></div>
+        <div class="op-card"><div><span class="cmd-tag">GitLab API v4</span><h3>Preprod Pipeline & Repo Automation</h3><p>Jira-validated branch, date-tag, and commit pipeline triggers with automatic PROD / PROD-IN lock protection.</p></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STICKY COMPOSER -->
+  <div class="bottom-bar" id="composerBar">
+    <div class="composer-wrap">
+      <div class="slash-menu" id="slashMenu"></div>
+      <div class="composer">
+        <textarea id="input" rows="1" placeholder="Ask Jarvis anything, or type / for commands (e.g. /on-call, /apmstatus, /gitlab-pipeline)…"></textarea>
+        <div class="tools">
+          <div class="l">
+            <button class="chip" id="slashTriggerBtn" title="Browse Slash Commands">⌘ /Commands</button>
+            <div class="chip" title="Target Slack Channel for 1-Click Sync">
+              <span>#</span>
+              <select id="slackChannelSelect" style="outline:0;cursor:pointer;background:transparent">
+                <option value="">Web Only (No Auto-Post)</option>
+                <option value="C0C6FCPJXM3">#testing-bots-noc</option>
+                <option value="C0B2E2MV9U1">#tech-uptime-team</option>
+                <option value="C0B3HTKCCJV">#devops-adhocs--preprod-prod</option>
+                <option value="C0CA57WPX6G">#whatsapp-noc-channel</option>
+              </select>
+            </div>
+          </div>
+          <div class="r">
+            <button class="icon-btn" id="voiceBtn" title="Voice Dictation">🎤</button>
+            <button class="send-btn" id="sendBtn" title="Send (Enter)">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="foot-note">jarvis.lenskart.com · Powered by Gemini & Lenskart Tech Infra · Verify critical production actions via Checkpoint CCB.</div>
+  </div>
+</main>
+
+<!-- DYNAMIC ACTION MODAL -->
+<div class="modal-backdrop" id="actionModal">
+  <div class="modal-card" id="modalContent"></div>
+</div>
+
+<script>
+const COMMANDS = [
+  { cmd: "/on-call", args: "[team]", title: "Live On-Call Lineup", desc: "Shows active IST on-call engineers across NOC, DevOps, and DataOps with contacts." },
+  { cmd: "/oncall-roaster-date", args: "[YYYY-MM-DD | today]", title: "Daily 24-Hour Roster Card", desc: "Renders the HD frosted daily 24-hour schedule card from roaster.yaml." },
+  { cmd: "/oncall-roaster-month", args: "[YYYY-MM | current]", title: "Monthly 31-Day Roster Card", desc: "Renders the full 31-day department rotation card (Date | NOC | DevOps | DataOps)." },
+  { cmd: "/apmstatus", args: "<service-name>", title: "New Relic APM Deep Health", desc: "Fetches live RPM, error rate, P95 latency, K8s pods, DB calls, and firing alerts." },
+  { cmd: "/service-owner", args: "<service-name>", title: "Service L1/L2/L3 Ownership", desc: "Looks up owning team, Slack alert channel, and L1/L2/L3 escalation contacts." },
+  { cmd: "/gitlab-pipeline", args: "<service/path> <JIRA-ID>", title: "Preprod GitLab Pipeline Trigger", desc: "Retries or starts Preprod pipelines by branch, date-tag, or commit (Prod locked).", modal: "gitlab_pipeline" },
+  { cmd: "/gitlab-create", args: "", title: "Create GitLab Group & Repo", desc: "Creates GitLab subgroup + private repo + preprod branch + starter .gitlab-ci.yml.", modal: "gitlab_create" },
+  { cmd: "/noc-jarvisai", args: "<alert|incident> <summary>", title: "NOC Alert / Incident Card", desc: "Publishes structured NOC Alert or Incident card with L1 escalation & domain roster.", modal: "noc_alert" },
+  { cmd: "/access-request", args: "<tool> <reason>", title: "GitLab / SigNoz / Vault Access", desc: "Submits an auditable DevOps access request card to the approvals channel.", modal: "access_req" },
+  { cmd: "/shah-away", args: "[on | off | test]", title: "Personal Animated Away Card", desc: "Controls or previews @shah.hussain's animated IST greeting auto-response card." },
+  { cmd: "/agent-status", args: "", title: "Jarvis Brain & MCP Diagnostics", desc: "Checks Gemini model latency, IRIS MCP tool count, S3 vault records, and directory size." }
+];
+
+const CHANNELS = [
+  { id: "C0C6FCPJXM3", name: "#testing-bots-noc", desc: "Sandbox channel for NOC & Jarvis bot testing" },
+  { id: "C0B2E2MV9U1", name: "#tech-uptime-team", desc: "Core SRE / NOC production incident & uptime war-room" },
+  { id: "C0B3HTKCCJV", name: "#devops-adhocs--preprod-prod", desc: "DevOps ad-hoc pipeline, Vault, Consul & infra requests" },
+  { id: "C0CA57WPX6G", name: "#whatsapp-noc-channel", desc: "NOC operational notifications & shift handovers" }
+];
+
+const LOGO_SVG = `<svg width="20" height="20" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5a19 19 0 1 0 0 38h-17l3-8A19 19 0 0 1 24 5Z"/><path d="M11 24c3-5 8-8 13-8s10 3 13 8c-3 5-8 8-13 8s-10-3-13-8Z"/><circle cx="24" cy="24" r="4.5" fill="#1F9CB0" stroke="none"/></svg>`;
+
+let state = {
+  theme: localStorage.getItem("jarvis_theme") || "day",
+  user: JSON.parse(localStorage.getItem("jarvis_user") || '{"name":"Shah Hussain","dept":"Lenskart Tech Infra · NOC/DevOps","uid":"U0BU96QG5F1"}'),
+  sessions: JSON.parse(localStorage.getItem("jarvis_sessions") || "[]"),
+  activeSessionId: null
+};
+
+const mainApp = document.getElementById("mainApp");
+const convo = document.getElementById("convo");
+const input = document.getElementById("input");
+const slashMenu = document.getElementById("slashMenu");
+
+function applyTheme(t) {
+  state.theme = t;
+  document.documentElement.setAttribute("data-theme", t);
+  localStorage.setItem("jarvis_theme", t);
+  document.getElementById("themeToggle").textContent = t === "night" ? "☀️ Day" : "🌙 Night";
+}
+applyTheme(state.theme);
+document.getElementById("themeToggle").onclick = () => applyTheme(state.theme === "day" ? "night" : "day");
+
+function updateGreeting() {
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? "Good morning" : (hr < 17 ? "Good afternoon" : "Good evening");
+  const first = (state.user.name || "Engineer").split(" ")[0];
+  document.getElementById("greetingHeadline").innerHTML = `${greet}, ${escapeHtml(first)}.<br><em>What should Jarvis look into?</em>`;
+  document.getElementById("userName").textContent = state.user.name;
+  document.getElementById("userDept").textContent = state.user.dept;
+  document.getElementById("userAvatar").textContent = state.user.name.split(" ").map(x => x[0]).join("").slice(0,2).toUpperCase();
+}
+updateGreeting();
+
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function formatMarkdown(md) {
+  let h = escapeHtml(md || "");
+  h = h.replace(/```([\s\S]*?)```/g, (_, code) => `<pre><code>${code.trim()}</code></pre>`);
+  h = h.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  h = h.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  h = h.replace(/\*([^*\n]+)\*/g, "<b>$1</b>");
+  h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" style="color:var(--accent);text-decoration:underline">$1</a>');
+  h = h.replace(/&lt;(https?:\/\/[^|&]+)\|([^&]+)&gt;/g, '<a href="$1" target="_blank" style="color:var(--accent);text-decoration:underline">$2</a>');
+  h = h.replace(/\n• /g, "\n<li>").replace(/(<li>.*(?:\n<li>.*)*)/g, "<ul>$1</ul>");
+  return h.replace(/\n/g, "<br>");
+}
+
+/* Navigation Switcher */
+function switchView(viewName) {
+  document.querySelectorAll("#sideNav button").forEach(b => b.classList.toggle("on", b.dataset.view === viewName));
+  document.querySelectorAll(".panel-view").forEach(p => p.classList.remove("active"));
+  const hero = document.getElementById("heroBlock");
+  const sug = document.getElementById("suggestGrid");
+  if (viewName === "chat") {
+    document.getElementById("composerBar").style.display = "flex";
+    if (currentSession()?.messages?.length) {
+      mainApp.classList.add("chatmode");
+      convo.style.display = "flex";
+    } else {
+      mainApp.classList.remove("chatmode");
+      hero.style.display = "";
+      sug.style.display = "";
+      convo.style.display = "none";
+    }
+  } else {
+    mainApp.classList.remove("chatmode");
+    hero.style.display = "none";
+    sug.style.display = "none";
+    convo.style.display = "none";
+    document.getElementById(`view-${viewName}`)?.classList.add("active");
+  }
+}
+document.querySelectorAll("#sideNav button").forEach(b => b.onclick = () => switchView(b.dataset.view));
+
+/* Populate Catalogs */
+document.getElementById("commandsGrid").innerHTML = COMMANDS.map(c => `
+  <div class="op-card">
+    <div>
+      <span class="cmd-tag">${c.cmd} ${c.args}</span>
+      <h3>${c.title}</h3>
+      <p>${c.desc}</p>
+    </div>
+    <div class="run-row">
+      <button class="btn-primary" onclick="triggerCommandCard('${c.cmd}', '${c.modal || ""}')">Launch</button>
+    </div>
+  </div>
+`).join("");
+
+document.getElementById("automationsGrid").innerHTML = [
+  { id: "gitlab_pipeline", tag: "PREPROD CI/CD", title: "Restart / Trigger GitLab Pipeline", desc: "Run by branch, date-tag, commit SHA/title, or retry pipeline #ID with mandatory DevOps Jira validation." },
+  { id: "gitlab_create", tag: "REPO FACTORY", title: "Create GitLab Group & Repository", desc: "Auto-provisions subgroup, private repo, preprod branch, and starter .gitlab-ci.yml with manual prod gate." },
+  { id: "noc_alert", tag: "INCIDENT OPS", title: "Publish NOC Alert / Incident Card", desc: "Auto-populates L1 escalations and Juno · POS · Nexs · SCM · Infra rosters directly to Slack." },
+  { id: "roster_gen", tag: "ON-CALL ROSTER", title: "Generate Daily / Monthly Roster Image", desc: "Renders instant HD department schedule cards from GitLab roaster.yaml." },
+  { id: "access_req", tag: "SELF-SERVICE IAM", title: "Request GitLab / SigNoz / Vault Access", desc: "Routes structured access approval cards to DevOps on-call with audit logging." }
+].map(a => `
+  <div class="op-card">
+    <div><span class="cmd-tag">${a.tag}</span><h3>${a.title}</h3><p>${a.desc}</p></div>
+    <div class="run-row"><button class="btn-primary" onclick="openAutomationModal('${a.id}')">Open Drawer</button></div>
+  </div>
+`).join("");
+
+document.getElementById("channelsGrid").innerHTML = CHANNELS.map(ch => `
+  <div class="op-card">
+    <div><span class="cmd-tag">${ch.id}</span><h3>${ch.name}</h3><p>${ch.desc}</p></div>
+    <div class="run-row">
+      <button class="btn-primary" onclick="document.getElementById('slackChannelSelect').value='${ch.id}';switchView('chat')">Set Active Target</button>
+    </div>
+  </div>
+`).join("");
+
+window.triggerCommandCard = (cmd, modal) => {
+  if (modal) { openAutomationModal(modal); return; }
+  switchView("chat");
+  input.value = cmd + " ";
+  input.focus();
+};
+
+/* Session Management */
+function currentSession() {
+  return state.sessions.find(s => s.id === state.activeSessionId);
+}
+function saveSessions() {
+  localStorage.setItem("jarvis_sessions", JSON.stringify(state.sessions.slice(0, 30)));
+  renderRecentList();
+}
+function renderRecentList(filter = "") {
+  const q = filter.toLowerCase();
+  document.getElementById("recentList").innerHTML = state.sessions
+    .filter(s => !q || s.title.toLowerCase().includes(q))
+    .map(s => `<button class="${s.id === state.activeSessionId ? 'active' : ''}" onclick="loadSession('${s.id}')">${escapeHtml(s.title)}</button>`)
+    .join("");
+}
+window.loadSession = (id) => {
+  state.activeSessionId = id;
+  switchView("chat");
+  renderConversation();
+  renderRecentList();
+};
+document.getElementById("newChatBtn").onclick = () => {
+  state.activeSessionId = null;
+  convo.innerHTML = "";
+  mainApp.classList.remove("chatmode");
+  switchView("chat");
+  renderRecentList();
+  input.focus();
+};
+document.getElementById("historyFilter").oninput = (e) => renderRecentList(e.target.value);
+renderRecentList();
+
+function renderConversation() {
+  const sess = currentSession();
+  if (!sess || !sess.messages.length) {
+    convo.innerHTML = "";
+    mainApp.classList.remove("chatmode");
+    return;
+  }
+  mainApp.classList.add("chatmode");
+  convo.style.display = "flex";
+  convo.innerHTML = sess.messages.map((m, idx) => {
+    if (m.role === "user") return `<div class="msg user">${escapeHtml(m.text)}</div>`;
+    const traceHtml = (m.trace && m.trace.length) ? `
+      <details class="trace-box">
+        <summary>⚡ ${escapeHtml(m.model || "Gemini")} · ${escapeHtml(m.thinking || "adaptive")} thinking · ${m.trace.length} tool step(s)</summary>
+        <div class="trace-steps">${m.trace.map(t => `<div>✓ ${escapeHtml(t)}</div>`).join("")}</div>
+      </details>` : "";
+    const imgHtml = m.image_b64 ? `<img class="roster-img" src="data:${m.image_mime || 'image/jpeg'};base64,${m.image_b64}" alt="Jarvis Card" />` : "";
+    return `
+      <div class="msg bot">
+        <div class="bot-ico">${LOGO_SVG}</div>
+        <div class="body">
+          ${traceHtml}
+          <div>${formatMarkdown(m.text)}</div>
+          ${imgHtml}
+          <div class="msg-footer">
+            <button class="mini-act" onclick="copyMsg(${idx})">⧉ Copy</button>
+            <button class="mini-act" onclick="syncMsgToSlack(${idx})">⌘ Send to Slack</button>
+          </div>
+        </div>
+      </div>`;
+  }).join("");
+  const st = document.getElementById("stageArea");
+  st.scrollTop = st.scrollHeight;
+}
+
+window.copyMsg = (idx) => {
+  const m = currentSession()?.messages?.[idx];
+  if (m) navigator.clipboard.writeText(m.text);
+};
+
+window.syncMsgToSlack = async (idx) => {
+  const m = currentSession()?.messages?.[idx];
+  if (!m) return;
+  const ch = document.getElementById("slackChannelSelect").value || prompt("Enter Slack Channel ID (e.g. C0C6FCPJXM3 for #testing-bots-noc):", "C0C6FCPJXM3");
+  if (!ch) return;
+  const r = await fetch("/api/slack-sync", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ channel: ch, text: m.text, user_name: state.user.name })
+  });
+  const j = await r.json();
+  alert(j.ok ? `Synced to Slack (${ch})!` : `Slack sync error: ${j.error}`);
+};
+
+/* Slash Command Autocomplete */
+input.addEventListener("input", () => {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 160) + "px";
+  const v = input.value;
+  if (v.startsWith("/") && !v.includes(" ")) {
+    const q = v.toLowerCase();
+    const matches = COMMANDS.filter(c => c.cmd.startsWith(q));
+    if (matches.length) {
+      slashMenu.innerHTML = matches.map(c => `
+        <button class="slash-item" onclick="pickSlash('${c.cmd}', '${c.modal || ""}')">
+          <div><code>${c.cmd}</code> <small style="color:var(--muted)">${c.args}</small></div>
+          <span>${c.title}</span>
+        </button>`).join("");
+      slashMenu.classList.add("open");
+      return;
+    }
+  }
+  slashMenu.classList.remove("open");
+});
+
+window.pickSlash = (cmd, modal) => {
+  slashMenu.classList.remove("open");
+  if (modal) { input.value = ""; openAutomationModal(modal); return; }
+  input.value = cmd + " ";
+  input.focus();
+};
+document.getElementById("slashTriggerBtn").onclick = () => {
+  input.value = "/";
+  input.dispatchEvent(new Event("input"));
+  input.focus();
+};
+
+/* Core Send Handler -> Calls Lambda /api/chat */
+async function sendPrompt(rawText, extraPayload = null) {
+  const text = (rawText || "").trim();
+  if (!text) return;
+  slashMenu.classList.remove("open");
+  switchView("chat");
+
+  if (!state.activeSessionId) {
+    const id = "s_" + Date.now();
+    state.sessions.unshift({ id, title: text.slice(0, 46), messages: [] });
+    state.activeSessionId = id;
+  }
+  const sess = currentSession();
+  sess.messages.push({ role: "user", text });
+  sess.messages.push({ role: "assistant", text: "Thinking & querying Lenskart telemetry…", trace: ["Dispatching to Jarvis Lambda Agent…"] });
+  input.value = "";
+  input.style.height = "48px";
+  renderConversation();
+  saveSessions();
+
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: text,
+        history: sess.messages.slice(0, -2).slice(-8),
+        model: document.getElementById("modelSelect").value,
+        thinking: document.getElementById("thinkingSelect").value,
+        department: document.getElementById("deptSelect").value,
+        slack_channel: document.getElementById("slackChannelSelect").value,
+        user: state.user,
+        automation: extraPayload
+      })
+    });
+    const data = await res.json();
+    sess.messages[sess.messages.length - 1] = {
+      role: "assistant",
+      text: data.reply || data.error || "Completed.",
+      trace: data.trace || [],
+      model: data.model,
+      thinking: data.thinking,
+      image_b64: data.image_b64 || "",
+      image_mime: data.image_mime || "image/jpeg"
+    };
+  } catch (err) {
+    sess.messages[sess.messages.length - 1] = {
+      role: "assistant",
+      text: `⚠️ Connection error reaching Jarvis backend: \`${err.message}\``
+    };
+  }
+  renderConversation();
+  saveSessions();
+}
+
+document.getElementById("sendBtn").onclick = () => sendPrompt(input.value);
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendPrompt(input.value); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); document.getElementById("newChatBtn").click(); }
+});
+document.querySelectorAll("#suggestGrid button").forEach(b => {
+  b.onclick = () => b.dataset.action ? openAutomationModal(b.dataset.action) : sendPrompt(b.dataset.prompt);
+});
+
+/* Voice Dictation */
+document.getElementById("voiceBtn").onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert("Browser speech recognition not supported in this browser."); return; }
+  const rec = new SR();
+  rec.lang = "en-IN";
+  rec.onresult = (e) => { input.value += (input.value ? " " : "") + e.results[0][0].transcript; };
+  rec.start();
+};
+
+/* Export Session */
+document.getElementById("exportChatBtn").onclick = () => {
+  const sess = currentSession();
+  if (!sess) return;
+  const md = sess.messages.map(m => `### ${m.role.toUpperCase()}\n${m.text}\n`).join("\n---\n");
+  const blob = new Blob([md], { type: "text/markdown" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${sess.title.replace(/[^a-z0-9]+/gi, "_")}.md`;
+  a.click();
+};
+
+/* Interactive Automation Modal Builder */
+const modal = document.getElementById("actionModal");
+const modalContent = document.getElementById("modalContent");
+function closeModal() { modal.classList.remove("open"); }
+modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+
+window.openAutomationModal = (kind) => {
+  if (kind === "roster_gen") {
+    switchView("chat");
+    sendPrompt("/oncall-roaster-date today");
+    return;
+  }
+  if (kind === "gitlab_pipeline") {
+    modalContent.innerHTML = `
+      <h3>🚀 Preprod GitLab Pipeline Trigger</h3>
+      <div class="field"><label>Service Name or Exact GitLab Path</label><input id="m_svc" placeholder="e.g. lk-juno/services/carina or juno-carina" /></div>
+      <div class="field"><label>DevOps Workspace Jira Ticket (Required)</label><input id="m_jira" placeholder="e.g. DEVOPS-1425 or SREN-892" /></div>
+      <div class="field"><label>Target Environment</label>
+        <select id="m_env"><option value="preprod">PREPROD (Allowed)</option><option value="prod">PROD / PROD-IN (Locked 🔒)</option></select>
+      </div>
+      <div class="field"><label>Trigger / Restart Mode</label>
+        <select id="m_mode">
+          <option value="retry_latest">Retry Latest / Pipeline #ID</option>
+          <option value="new_branch">Run New Pipeline on Branch</option>
+          <option value="date_tag">Run Old Tag / Date-Tag Pipeline</option>
+          <option value="commit_ref">Restart by Commit SHA or Commit Title</option>
+        </select>
+      </div>
+      <div class="field"><label>Branch / Date-Tag / Commit SHA or Pipeline #ID</label><input id="m_ref" placeholder="e.g. preprod | 2026-12-22 | 702a1000 | #392275" /></div>
+      <div class="modal-actions">
+        <button class="ghost-btn" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="submitGitlabPipeline()">Trigger Preprod Pipeline</button>
+      </div>`;
+  } else if (kind === "gitlab_create") {
+    modalContent.innerHTML = `
+      <h3>📦 Create GitLab Group, Repo & Wire CI</h3>
+      <div class="field"><label>Team Name</label><input id="m_team" placeholder="e.g. Juno Backend" /></div>
+      <div class="field"><label>GitLab Group Path</label><input id="m_grp" placeholder="e.g. lk-juno/services" /></div>
+      <div class="field"><label>Repository / Service Name</label><input id="m_repo" placeholder="e.g. vulcan-core-api" /></div>
+      <div class="field"><label>DevOps Jira Ticket</label><input id="m_jira" placeholder="e.g. DEVOPS-1430" /></div>
+      <div class="modal-actions">
+        <button class="ghost-btn" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="submitGitlabCreate()">Create & Wire CI</button>
+      </div>`;
+  } else if (kind === "noc_alert") {
+    modalContent.innerHTML = `
+      <h3>🚨 Publish NOC Alert / Incident Card</h3>
+      <div class="field"><label>Type</label><select id="m_kind"><option>Alert</option><option>Incident</option></select></div>
+      <div class="field"><label>Service / Domain</label><input id="m_svc" placeholder="e.g. pos-nova-prod-eks, juno-orion" /></div>
+      <div class="field"><label>Priority</label><select id="m_pri"><option>P1</option><option selected>P2</option><option>P3</option></select></div>
+      <div class="field"><label>Summary</label><textarea id="m_sum" rows="3" placeholder="High 5xx error spike observed on checkout..."></textarea></div>
+      <div class="field"><label>Members to Tag (comma-separated, works even if not in user.yaml)</label><input id="m_tags" placeholder="e.g. Ravi, shah.hussain" /></div>
+      <div class="modal-actions">
+        <button class="ghost-btn" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="submitNocCard()">Publish to Slack & Web</button>
+      </div>`;
+  } else if (kind === "access_req") {
+    modalContent.innerHTML = `
+      <h3>🔐 DevOps Access Request (GitLab / SigNoz / Vault)</h3>
+      <div class="field"><label>Target System</label><select id="m_sys"><option>GitLab Repository</option><option>SigNoz Observability</option><option>HashiCorp Vault Path</option><option>Consul KV</option></select></div>
+      <div class="field"><label>Resource / Repo / Path</label><input id="m_res" placeholder="e.g. lk-juno/services/carina (Developer)" /></div>
+      <div class="field"><label>Business Justification / Jira Ticket</label><input id="m_reason" placeholder="e.g. DEVOPS-1450 - Preprod debugging" /></div>
+      <div class="modal-actions">
+        <button class="ghost-btn" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="submitAccessReq()">Submit Request</button>
+      </div>`;
+  }
+  modal.classList.add("open");
+};
+
+window.submitGitlabPipeline = () => {
+  const p = {
+    type: "gitlab_pipeline",
+    service: document.getElementById("m_svc").value,
+    jira: document.getElementById("m_jira").value,
+    env: document.getElementById("m_env").value,
+    mode: document.getElementById("m_mode").value,
+    ref: document.getElementById("m_ref").value
+  };
+  closeModal();
+  sendPrompt(`/gitlab-pipeline ${p.service} ${p.jira} [env=${p.env}, mode=${p.mode}, ref=${p.ref || "latest"}]`, p);
+};
+
+window.submitGitlabCreate = () => {
+  const p = {
+    type: "gitlab_create",
+    team: document.getElementById("m_team").value,
+    group: document.getElementById("m_grp").value,
+    repo: document.getElementById("m_repo").value,
+    jira: document.getElementById("m_jira").value
+  };
+  closeModal();
+  sendPrompt(`/gitlab-create ${p.group}/${p.repo} (${p.jira})`, p);
+};
+
+window.submitNocCard = () => {
+  const p = {
+    type: "noc_alert",
+    kind: document.getElementById("m_kind").value,
+    service: document.getElementById("m_svc").value,
+    priority: document.getElementById("m_pri").value,
+    summary: document.getElementById("m_sum").value,
+    tags: document.getElementById("m_tags").value
+  };
+  closeModal();
+  sendPrompt(`/noc-jarvisai ${p.kind} on ${p.service} (${p.priority}): ${p.summary}`, p);
+};
+
+window.submitAccessReq = () => {
+  const sys = document.getElementById("m_sys").value;
+  const res = document.getElementById("m_res").value;
+  const reason = document.getElementById("m_reason").value;
+  closeModal();
+  sendPrompt(`/access-request ${sys} -> ${res} (${reason})`);
+};
+
+document.getElementById("profileBtn").onclick = () => {
+  modalContent.innerHTML = `
+    <h3>⚙️ Operator Profile</h3>
+    <div class="field"><label>Your Name</label><input id="p_name" value="${escapeHtml(state.user.name)}" /></div>
+    <div class="field"><label>Department / Role</label><input id="p_dept" value="${escapeHtml(state.user.dept)}" /></div>
+    <div class="field"><label>Your Slack User ID (for attribution)</label><input id="p_uid" value="${escapeHtml(state.user.uid)}" /></div>
+    <div class="modal-actions">
+      <button class="ghost-btn" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveProfile()">Save</button>
+    </div>`;
+  modal.classList.add("open");
+};
+window.saveProfile = () => {
+  state.user = {
+    name: document.getElementById("p_name").value.trim() || "Engineer",
+    dept: document.getElementById("p_dept").value.trim() || "Lenskart Tech Infra",
+    uid: document.getElementById("p_uid").value.trim() || "U0BU96QG5F1"
+  };
+  localStorage.setItem("jarvis_user", JSON.stringify(state.user));
+  updateGreeting();
+  closeModal();
+};
+</script>
+</body>
+</html>
