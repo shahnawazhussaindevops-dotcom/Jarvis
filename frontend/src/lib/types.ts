@@ -56,15 +56,40 @@ export interface CheckedIntegration {
   message: string;
 }
 
+export type AuraTraceStatus = "pending" | "running" | "done" | "skipped" | "failed";
+
+export interface AuraTraceStep {
+  id: string;
+  label: string;
+  detail?: string;
+  status: AuraTraceStatus;
+  ms?: number;
+}
+
+export interface AuraAgent {
+  id: string;
+  label: string;
+  detail?: string;
+}
+
+export interface AuraTokenUsage {
+  prompt: number;
+  completion: number;
+  total: number;
+}
+
 export interface ChatResponse {
   reply: string;
-  mode: "live" | "offline";
-  model: string;
+  mode?: "live" | "offline";
+  model?: string;
   latencyMs: number;
   handoffs: Handoff[];
   checked: CheckedIntegration[];
   skills: string[];
   thinkingBudget: number;
+  trace?: AuraTraceStep[];
+  agents?: AuraAgent[];
+  tokens?: AuraTokenUsage | null;
 }
 
 export type ReceiptStatus =
@@ -145,6 +170,12 @@ export interface ChatMessage {
   handoffs?: Handoff[];
   mode?: "live" | "offline";
   failed?: boolean;
+  trace?: AuraTraceStep[];
+  agents?: AuraAgent[];
+  tokens?: AuraTokenUsage | null;
+  skills?: string[];
+  thinkingBudget?: number;
+  latencyMs?: number;
 }
 
 export interface ChatThread {

@@ -19,6 +19,8 @@ export interface GatewayRequest {
   messages: GatewayMessage[];
   tier?: Tier;
   maxTokens?: number;
+  /** Optional reasoning ceiling for models that support a configurable thinking budget. */
+  thinkingBudget?: number;
 }
 
 export type Post = (url: string, body: unknown, headers: Record<string, string>) => Promise<unknown>;
@@ -44,7 +46,13 @@ const hydrogen: Provider = {
           role: message.role === "assistant" ? "model" : "user",
           parts: [{ text: message.text }],
         })),
-        generationConfig: { temperature: 0.2, maxOutputTokens: request.maxTokens ?? 1200 },
+        generationConfig: {
+          temperature: 0.2,
+          maxOutputTokens: request.maxTokens ?? 1200,
+          ...(model.startsWith("gemini-2.5") && request.thinkingBudget && request.thinkingBudget > 0
+            ? { thinkingConfig: { thinkingBudget: Math.min(request.thinkingBudget, 4096) } }
+            : {}),
+        },
       },
       { "x-goog-api-key": config.gemini.apiKey }
     )) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
@@ -85,8 +93,12 @@ export function activeProvider(): Provider | null {
 }
 
 export function modelFor(provider: Provider, tier: Tier): string {
-  if (provider.id === "hydrogen") return tier === "deep" ? config.gemini.deepModel : config.gemini.model;
-  return tier === "deep" ? config.anthropic.deepModel : config.anthropic.model;
+  if (provider.id === "hydrogen") {
+    // The deep model is opt-in. An unset deep model never makes a deep request disappear or fail;
+    // it safely uses the already configured fast model instead.
+    return tier === "deep" && config.gemini.deepModel ? config.gemini.deepModel : config.gemini.model;
+  }
+  return tier === "deep" ? config.anthropic.deepModel || config.anthropic.model : config.anthropic.model;
 }
 
 /** Runs one model turn. Returns null when no provider is configured or the call fails. */

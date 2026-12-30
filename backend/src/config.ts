@@ -75,7 +75,8 @@ export const config = {
   gemini: {
     apiKey: read("GEMINI_API_KEY"),
     model: read("GEMINI_MODEL", "gemini-2.5-flash"),
-    deepModel: read("GEMINI_DEEP_MODEL", "gemini-2.5-pro"),
+    // Empty by default: the deep tier stays dormant and uses the fast model until provisioned.
+    deepModel: read("GEMINI_DEEP_MODEL"),
   },
   anthropic: {
     apiKey: read("ANTHROPIC_API_KEY"),
