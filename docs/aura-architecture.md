@@ -31,7 +31,7 @@ React workspace (existing pages + additive Aura components)
 ## Runtime paths
 
 - **Current Lambda path:** `scripts/build-jarvis-lambda.mjs` still pre-renders the UI, bundles the Express handler, and copies the playbooks beside it. The new Aura modules are included by the backend bundle automatically.
-- **Future Vercel path:** `vercel.json` builds only the existing Next.js frontend. Set the Vercel environment variable `BACKEND_URL` to the HTTPS backend/Lambda endpoint. The existing `/api/[...path]` route remains the only browser-to-backend bridge; no backend credential belongs in frontend code or environment variables exposed to the browser. Model and deep-model settings belong on the backend, and the deep model stays unset until provisioned.
+- **Future Vercel path:** `frontend/vercel.json` builds only the existing Next.js frontend from the `frontend` Root Directory. Set the Vercel environment variable `BACKEND_URL` to the HTTPS backend/Lambda endpoint. The existing `/api/[...path]` route remains the only browser-to-backend bridge; no backend credential belongs in frontend code or environment variables exposed to the browser. Model and deep-model settings belong on the backend, and the deep model stays unset until provisioned. See `docs/vercel-deployment.md` for the required project settings.
 
 ## Interface additions
 
